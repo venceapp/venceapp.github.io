@@ -482,6 +482,23 @@ details.cmp-sec[open] summary::after{content:"Ocultar"}
 .tour-index button .num{width:26px;height:26px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;font-size:13px}
 .tour-index button:hover{border-color:var(--ink)}
 @media(max-width:720px){.tour-index{display:none}}
+/* Termos e privacidade */
+.legal-box{max-height:min(52vh,520px);overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--bg)}
+.legal-text h3{font-size:15px;margin:14px 0 4px}
+.legal-text section:first-of-type h3{margin-top:6px}
+.legal-text p{margin:0 0 6px;font-size:14.5px;line-height:1.55;color:var(--ink)}
+.gate-overlay{z-index:90}
+.modal.gate{max-width:620px;width:100%}
+.gate-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.gate-list{margin:0 0 12px;padding-left:20px;display:grid;gap:6px;font-size:15px}
+.gate-links{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.gate-check{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;font-size:15px;cursor:pointer}
+.gate-check input{width:20px;height:20px;margin-top:1px;accent-color:var(--ink);flex:none}
+/* Excluir conta */
+.btn.danger-outline{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.danger-box{border:1px solid color-mix(in srgb,var(--bad) 40%,var(--line));background:var(--bad-bg);border-radius:12px;padding:14px}
+.danger-box .btn.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
+.danger-box .btn.danger:disabled{opacity:.45}
 
 </style>
 </head>
@@ -1487,6 +1504,92 @@ function Tour({ onClose }) {
     </div></div>`;
 }
 
+/* ---------- Termos de Uso e Política de Privacidade ----------
+   Ao mudar o texto de forma relevante, suba LEGAL.versao: todos voltam a ver o aceite.
+   O aceite fica guardado no caderno próprio da pessoa (versão, data e e-mail). */
+const LEGAL = {
+  versao: '1', data: '11 de dezembro de 2026', responsavel: 'Guilherme Barroso', contato: 'g237barroso@gmail.com',
+  termos: [
+    ['1. Sobre o Vence', ['O Vence é uma ferramenta de organização de contas e vencimentos, desenvolvida e mantida por Guilherme Barroso ("responsável"). O acesso é gratuito e feito a convite.']],
+    ['2. Aceite', ['Ao criar uma conta ou usar o Vence, você concorda com estes Termos e com a Política de Privacidade. Se não concordar, não utilize o aplicativo.']],
+    ['3. Sua conta', ['Cada pessoa cria a sua própria conta e é responsável pela senha e por tudo o que for feito com ela.', 'Ao compartilhar um caderno, as pessoas convidadas passam a ver e editar os dados desse caderno. Compartilhe apenas com quem você confia.']],
+    ['4. Uso permitido', ['O Vence destina-se a uso pessoal e familiar. Não é permitido tentar acessar dados de outras pessoas, contornar a segurança do aplicativo, nem copiar, modificar, revender ou explorar o Vence comercialmente.']],
+    ['5. O que o Vence é e o que não é', ['O Vence é um instrumento de organização. Não é banco, instituição de pagamento, nem presta consultoria financeira, contábil ou jurídica. O aplicativo não realiza pagamentos.', 'Os valores exibidos são calculados a partir do que você registra. A leitura automática de faturas pode conter erros: confira sempre com o seu banco ou credor antes de pagar ou cobrar.']],
+    ['6. Suas responsabilidades', ['Você é responsável pela exatidão dos dados que registra, pelo pagamento das suas contas no prazo e pelas cobranças que fizer a outras pessoas. Valores entre você e terceiros dizem respeito apenas a vocês.']],
+    ['7. Disponibilidade', ['O Vence é oferecido no estado em que se encontra. Podem ocorrer interrupções, falhas, mudanças de funcionalidades ou o encerramento do serviço. Recomendamos guardar cópias periódicas pela função Backup.']],
+    ['8. Limitação de responsabilidade', ['Na máxima medida permitida pela lei, o responsável não responde por multas, juros, atrasos, perdas ou decisões tomadas com base no aplicativo, nem por falhas de serviços de terceiros, como Google, GitHub ou instituições financeiras.']],
+    ['9. Propriedade intelectual', ['O nome Vence, a marca, o design e o código pertencem ao responsável. O uso gratuito concede apenas uma licença pessoal, não exclusiva, intransferível e revogável.', 'Usar o aplicativo, ou enviar sugestões, não gera qualquer direito sobre o Vence, inclusive em caso de comercialização futura. Sugestões podem ser aproveitadas livremente, sem remuneração.']],
+    ['10. Encerramento', ['Você pode deixar de usar o Vence e excluir a sua conta e os seus dados a qualquer momento, em Conta > Excluir minha conta. O responsável pode suspender contas em caso de uso indevido ou encerrar o serviço, avisando com antecedência sempre que possível.']],
+    ['11. Alterações', ['Estes Termos podem ser atualizados. Quando houver mudanças relevantes, a nova versão será apresentada no aplicativo para um novo aceite.']],
+    ['12. Legislação', ['Estes Termos seguem a legislação brasileira.']]
+  ],
+  privacidade: [
+    ['1. Quem cuida dos seus dados', ['O responsável pelo tratamento dos dados no Vence é Guilherme Barroso. Esta Política segue a Lei Geral de Proteção de Dados (Lei 13.709/2018).']],
+    ['2. Quais dados são guardados', ['Dados da conta: nome, e-mail e, se entrar com o Google, a foto do perfil.', 'Dados que você registra: descrições, valores, datas, cartões, faturas e os nomes das pessoas que você cadastra.', 'Ao importar uma fatura, o arquivo é lido no seu aparelho e não é guardado; ficam apenas os lançamentos que você confirmar.', 'Registro do aceite destes documentos: versão, data e e-mail.']],
+    ['3. Para que são usados', ['Exclusivamente para o funcionamento do aplicativo: mostrar e sincronizar as suas contas, gerar relatórios e enviar lembretes. Não há publicidade, venda nem compartilhamento dos seus dados.']],
+    ['4. Onde ficam', ['Os dados ficam no Google Firebase, cujos servidores podem estar fora do Brasil. O GitHub hospeda apenas o aplicativo, não os dados.', 'Se você conectar o Google Agenda, o Vence cria eventos na sua própria agenda, com a sua autorização, que pode ser revogada a qualquer momento.']],
+    ['5. Quem tem acesso', ['Você e as pessoas com quem você compartilhar um caderno.', 'Por transparência: como administrador técnico do projeto, o responsável tem acesso ao banco de dados. Ele se compromete a não consultar os seus dados, exceto para dar suporte a seu pedido, garantir a segurança do serviço ou cumprir obrigação legal.']],
+    ['6. Dados de outras pessoas', ['Ao cadastrar outras pessoas e os gastos delas, garanta que elas estão de acordo e registre apenas o necessário.']],
+    ['7. Segurança', ['O acesso exige login, os dados trafegam com criptografia (HTTPS) e regras de acesso impedem que uma conta veja os cadernos de outra. Nenhum sistema é totalmente imune a falhas, mas cuidamos para reduzir os riscos.']],
+    ['8. Por quanto tempo', ['Os dados ficam guardados enquanto a sua conta estiver ativa. Você pode apagar lançamentos a qualquer momento.', 'Para excluir a conta e todos os dados, use Conta > Excluir minha conta: a exclusão é imediata e definitiva. Se preferir, peça ao responsável pelo e-mail g237barroso@gmail.com; o pedido será atendido em até 15 dias.']],
+    ['9. Seus direitos', ['Você pode pedir a confirmação e o acesso aos seus dados, a correção, a exclusão, a portabilidade (a função Backup gera uma cópia completa) e revogar este consentimento.']],
+    ['10. No seu aparelho', ['O navegador guarda algumas preferências apenas no seu aparelho, como o caderno escolhido, a apresentação já vista e a conexão com o Google Agenda.']],
+    ['11. Contato e alterações', ['Dúvidas ou pedidos sobre os seus dados: Guilherme Barroso, pelo e-mail g237barroso@gmail.com. Quando esta Política mudar de forma relevante, a nova versão será apresentada no aplicativo.']]
+  ]
+};
+
+function LegalText({ doc }) {
+  const secs = doc === 'privacidade' ? LEGAL.privacidade : LEGAL.termos;
+  return html`<div class="legal-text">
+    <p class="note" style=${{ marginTop: 0 }}>Versão ${LEGAL.versao} · ${LEGAL.data}</p>
+    ${secs.map(([t, ps]) => html`<section key=${t}><h3>${t}</h3>${ps.map((p, i) => html`<p key=${i}>${p}</p>`)}</section>`)}
+  </div>`;
+}
+
+function LegalModal({ tab = 'termos', onClose }) {
+  const [t, setT] = useState(tab);
+  return html`<${Modal} title="Termos e privacidade" onClose=${onClose} wide=${true}>
+    <div class="seg" style=${{ marginBottom: '10px' }}><button aria-pressed=${t === 'termos'} onClick=${() => setT('termos')}>Termos de Uso</button>
+      <button aria-pressed=${t === 'privacidade'} onClick=${() => setT('privacidade')}>Política de Privacidade</button></div>
+    <div class="legal-box"><${LegalText} doc=${t} /></div>
+    <div class="actions"><button class="btn primary" onClick=${onClose}>Fechar</button></div>
+  <//>`;
+}
+
+// Aceite obrigatório: aparece até a pessoa aceitar a versão atual
+function TermsGate({ account, onAccepted }) {
+  const [ok, setOk] = useState(false), [ler, setLer] = useState(null), [busy, setBusy] = useState(false), [erro, setErro] = useState('');
+  const aceitar = async () => {
+    setBusy(true); setErro('');
+    try { await account.aceitarTermos(LEGAL.versao); onAccepted(); }
+    catch (e) { setErro('Não foi possível registrar o aceite. Verifique a internet e tente de novo.'); }
+    finally { setBusy(false); }
+  };
+  return html`<div class="overlay gate-overlay">
+    <div class="modal gate" role="dialog" aria-modal="true" aria-label="Termos de Uso e Política de Privacidade">
+      <div class="gate-head"><${Mono} size=${34} /><div><h2 style=${{ margin: 0 }}>Antes de começar</h2><p class="note" style=${{ margin: '2px 0 0' }}>${account.atual && !account.termos ? 'Boas-vindas ao Vence.' : 'Os termos foram atualizados.'}</p></div></div>
+      ${ler ? html`<div class="seg" style=${{ margin: '6px 0 10px' }}><button aria-pressed=${ler === 'termos'} onClick=${() => setLer('termos')}>Termos de Uso</button>
+          <button aria-pressed=${ler === 'privacidade'} onClick=${() => setLer('privacidade')}>Política de Privacidade</button></div>
+        <div class="legal-box"><${LegalText} doc=${ler} /></div>
+        <button class="link" style=${{ marginTop: '8px' }} onClick=${() => setLer(null)}>← Voltar ao resumo</button>`
+      : html`<p>Para usar o Vence, leia e aceite os nossos termos. Em resumo:</p>
+        <ul class="gate-list">
+          <li>O Vence organiza as suas contas, mas <b>não faz pagamentos</b> nem substitui o seu banco. Confira sempre os valores.</li>
+          <li>Os seus dados ficam protegidos pelo seu login e <b>não são vendidos nem compartilhados</b>.</li>
+          <li>Você pode <b>excluir a sua conta e os seus dados</b> a qualquer momento.</li>
+          <li>O Vence é oferecido gratuitamente, no estado em que se encontra, e pertence ao seu criador.</li>
+        </ul>
+        <div class="gate-links"><button class="btn small" onClick=${() => setLer('termos')}>Ler os Termos de Uso</button><button class="btn small" onClick=${() => setLer('privacidade')}>Ler a Política de Privacidade</button></div>`}
+      <label class="gate-check"><input type="checkbox" checked=${ok} onChange=${e => setOk(e.target.checked)} />
+        <span>Li e aceito os <b>Termos de Uso</b> e a <b>Política de Privacidade</b>.</span></label>
+      ${erro ? html`<div class="hint" role="alert">${erro}</div>` : null}
+      <div class="actions" style=${{ marginTop: '6px' }}>
+        <button class="btn primary" disabled=${!ok || busy} onClick=${aceitar}>${busy ? 'Registrando…' : 'Aceitar e continuar'}</button>
+        <button class="btn ghost" onClick=${() => account.sair && account.sair()}>Sair</button>
+      </div>
+    </div></div>`;
+}
+
 function Painel({ v }) {
   const { fixedRows, invoices, totalGeral, fixedTotal, invTotal, pessRows, pessTotal, mi, mk, ctx } = v;
   const vermelho = v.entries.filter(e => e.late), ambar = v.entries.filter(e => !e.paid && !e.late), verde = v.entries.filter(e => e.paid);
@@ -2429,7 +2532,49 @@ function ImportModal({ card, mi, existing, users, rules, hasClosed, onImport, on
 /* ---------- Conta e cadernos (versão com Firebase) ----------
    account = { email, nome, atual: {id, nome, meu, membros}, cadernos: [{id, nome, dono, meu}],
                trocar(id), partilhar(email), remover(email), renomear(nome), sair() } */
-function AccountModal({ account, onClose }) {
+// Excluir a conta e todos os dados do caderno próprio (definitivo)
+function DeleteAccount({ account }) {
+  const [aberto, setAberto] = useState(false), [ciente, setCiente] = useState(false), [senha, setSenha] = useState('');
+  const [busy, setBusy] = useState(false), [erro, setErro] = useState(''), [feito, setFeito] = useState(false);
+  const porSenha = account.provedor === 'senha';
+  const excluir = async () => {
+    setBusy(true); setErro('');
+    try { await account.excluirConta(senha);
+      // a tela se refaz enquanto os dados são apagados, por isso a confirmação final é mostrada direto na página
+      document.body.innerHTML = '<div style="min-height:100vh;display:grid;place-items:center;padding:24px;font-family:Inter,system-ui,sans-serif;background:#F2F3F5;color:#14171C;text-align:center"><div><h2 style="margin:0 0 8px">Conta excluída</h2><p style="margin:0;color:#5B626E">Os seus dados foram apagados. Até breve.</p></div></div>';
+      setTimeout(() => location.reload(), 2500); }
+    catch (e) { const c = (e && e.code) || '';
+      setErro(/wrong-password|invalid-credential|invalid-login/.test(c) ? 'Senha incorreta.' : /popup-closed|cancelled-popup|user-mismatch/.test(c) ? 'A confirmação com o Google não foi concluída. Use a mesma conta Google e tente de novo.'
+        : /popup-blocked/.test(c) ? 'O navegador bloqueou a janela do Google. Permita pop-ups e tente de novo.' : /requires-recent-login/.test(c) ? 'Por segurança, saia, entre de novo e repita a exclusão.'
+        : 'Não foi possível concluir a exclusão. Verifique a internet e tente de novo.'); }
+    finally { setBusy(false); }
+  };
+  if (feito) return html`<div class="danger-box"><b>Conta excluída.</b><p class="note" style=${{ margin: '4px 0 0' }}>Os seus dados foram apagados. Até breve.</p></div>`;
+  return html`<div style=${{ marginTop: '18px' }}>
+    <h3 class="acct-h">Excluir conta</h3>
+    ${!aberto ? html`<button class="btn small danger-outline" onClick=${() => setAberto(true)}>Excluir minha conta e dados</button>`
+    : html`<div class="danger-box">
+        <b>Esta ação é definitiva.</b>
+        <ul style=${{ margin: '6px 0 10px', paddingLeft: '18px', fontSize: '14.5px' }}>
+          <li>O seu caderno (${account.cadernos.find(c => c.meu) ? account.cadernos.find(c => c.meu).nome : 'caderno próprio'}) e todos os lançamentos, pessoas, cartões e faturas serão apagados.</li>
+          <li>Quem tinha acesso ao seu caderno deixa de ter.</li>
+          <li>Você perde o acesso aos cadernos que outras pessoas compartilharam com você.</li>
+          <li>Eventos já criados no seu Google Agenda continuam lá.</li>
+        </ul>
+        <p class="note" style=${{ margin: '0 0 10px' }}>Se quiser guardar uma cópia, faça um <b>Backup</b> antes.</p>
+        ${porSenha ? html`<label class="f" style=${{ marginBottom: '10px' }}><span>Confirme a sua senha</span><input class="in" type="password" autocomplete="current-password" value=${senha} onInput=${e => setSenha(e.target.value)} /></label>`
+          : html`<p class="note" style=${{ margin: '0 0 10px' }}>Para confirmar, o Google vai pedir que você entre de novo com a sua conta.</p>`}
+        <label class="gate-check" style=${{ margin: '0 0 10px' }}><input type="checkbox" checked=${ciente} onChange=${e => setCiente(e.target.checked)} /><span>Entendo que a exclusão não pode ser desfeita.</span></label>
+        ${erro ? html`<div class="hint" role="alert" style=${{ marginBottom: '10px' }}>${erro}</div>` : null}
+        <div class="actions" style=${{ marginTop: 0 }}>
+          <button class="btn danger" disabled=${!ciente || busy || (porSenha && !senha)} onClick=${excluir}>${busy ? 'Excluindo…' : 'Excluir definitivamente'}</button>
+          <button class="btn ghost" onClick=${() => { setAberto(false); setCiente(false); setSenha(''); setErro(''); }}>Cancelar</button>
+        </div>
+      </div>`}
+  </div>`;
+}
+
+function AccountModal({ account, onClose, onLegal }) {
   const a = account;
   const [membros, setMembros] = useState(a.atual.membros || []);
   const [email, setEmail] = useState('');
@@ -2459,7 +2604,7 @@ function AccountModal({ account, onClose }) {
       <p class="note" style=${{ marginTop: 0 }}>Só você vê este caderno, a não ser que dê acesso a alguém. Quem receber acesso vê e edita tudo, em tempo real.</p>
       <div class="rows">${membros.map(m => html`<div key=${m} class="acct-member"><span>${m}</span>
         <button class="btn small ghost" disabled=${busy} onClick=${() => run(async () => { await a.remover(m); setMembros(x => x.filter(y => y !== m)); }, 'Acesso removido.')}>Remover</button></div>`)}
-        ${membros.length ? null : html`<div class="note" style=${{ padding: '6px 0' }}>Ninguém além de si.</div>`}</div>
+        ${membros.length ? null : html`<div class="note" style=${{ padding: '6px 0' }}>Ninguém além de você.</div>`}</div>
       <form class="acct-row" onSubmit=${dar}>
         <label class="f" for="ac-email" style=${{ flex: 1 }}>Dar acesso por e-mail<input id="ac-email" class="in" type="email" value=${email} onInput=${e => setEmail(e.target.value)} placeholder="pessoa@exemplo.com" /></label>
         <button class="btn small primary" type="submit" disabled=${busy}>Dar acesso</button></form>` : null}
@@ -2468,6 +2613,10 @@ function AccountModal({ account, onClose }) {
       <div class="rows">${a.cadernos.map(c => html`<div key=${c.id} class="acct-member"><span><b>${c.nome}</b><span class="note">${c.meu ? ' · seu' : ' · de ' + c.dono}</span></span>
         ${c.id === a.atual.id ? html`<span class="pill neutral">Aberto</span>` : html`<button class="btn small" onClick=${() => a.trocar(c.id)}>Abrir</button>`}</div>`)}</div>` : null}
     ${msg ? html`<div class="hint" style=${{ marginTop: '12px' }} role="status">${msg}</div>` : null}
+    <h3 class="acct-h">Termos e privacidade</h3>
+    <p class="note" style=${{ margin: '0 0 8px' }}>${a.termosEm ? 'Aceitos em ' + new Date(a.termosEm).toLocaleDateString('pt-BR') + ' (versão ' + a.termos + ').' : 'Termos de Uso e Política de Privacidade do Vence.'}</p>
+    ${onLegal ? html`<button class="btn small" onClick=${onLegal}>Ler os termos</button>` : null}
+    ${a.excluirConta ? html`<${DeleteAccount} account=${a} />` : null}
     <div class="actions"><span class="grow"></span><button class="btn" onClick=${onClose}>Fechar</button></div>
   <//>`;
 }
@@ -2858,6 +3007,8 @@ function Main({ data, upd, status, onSignOut, account }) {
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState('');
   const [tour, setTour] = useState(() => !tourSeen());   // apresentação no primeiro acesso deste aparelho
+  // aceite dos termos (só no app com contas; dentro do Claude não há conta)
+  const [termosOk, setTermosOk] = useState(() => !account || !account.aceitarTermos || account.termos === LEGAL.versao);
   const [lastUser, setLastUser] = useState('titular');
   const [repScope, setRepScope] = useState('geral');
   // notificação diária ao abrir o app (só uma vez por sessão)
@@ -3098,9 +3249,11 @@ function Main({ data, upd, status, onSignOut, account }) {
         </div>
       </section></main>
       ${modal && modal.type === 'backup' ? html`<${BackupModal} data=${data} hasSamples=${data.items.some(i => i.demo)} onClose=${() => setModal(null)} onRestore=${restore} onClearSamples=${clearSamples} onLoadSamples=${loadSamples} />` : null}
-      ${modal && modal.type === 'account' && account ? html`<${AccountModal} account=${account} onClose=${() => setModal(null)} />` : null}
+      ${modal && modal.type === 'account' && account ? html`<${AccountModal} account=${account} onClose=${() => setModal(null)} onLegal=${() => setModal({ type: 'legal' })} />` : null}
       ${toast ? html`<div class="toast" role="status">${toast}</div>` : null}
-      ${tour ? html`<${Tour} onClose=${() => setTour(false)} />` : null}
+      ${tour && termosOk ? html`<${Tour} onClose=${() => setTour(false)} />` : null}
+      ${!termosOk ? html`<${TermsGate} account=${account} onAccepted=${() => setTermosOk(true)} />` : null}
+      ${modal && modal.type === 'legal' ? html`<${LegalModal} tab=${modal.tab} onClose=${() => setModal(null)} />` : null}
     </div>`;
   }
 
@@ -3139,7 +3292,7 @@ function Main({ data, upd, status, onSignOut, account }) {
       count=${data.items.filter(i => i.kind === 'card' && i.cardId === modal.id).length} onSave=${saveCard} onDelete=${removeCard} onClose=${() => setModal(null)} />` : null}
     ${modal && modal.type === 'userEdit' && data.users.find(u => u.id === modal.id) ? html`<${UserEditModal} user=${data.users.find(u => u.id === modal.id)} users=${data.users}
       count=${data.items.filter(i => i.userId === modal.id || (i.splits || []).some(s => s.userId === modal.id)).length} onSave=${saveUser} onDelete=${removeUser} onClose=${() => setModal(null)} />` : null}
-    ${modal && modal.type === 'account' && account ? html`<${AccountModal} account=${account} onClose=${() => setModal(null)} />` : null}
+    ${modal && modal.type === 'account' && account ? html`<${AccountModal} account=${account} onClose=${() => setModal(null)} onLegal=${() => setModal({ type: 'legal' })} />` : null}
     ${modal && modal.type === 'import' ? html`<${ImportModal} key=${modal.seq || 0} card=${data.cards.find(c => c.id === modal.cardId) || data.cards[0]} mi=${mi}
       existing=${occ.filter(r => r.kind === 'card' && r.cardId === modal.cardId)} users=${data.users} rules=${(data.settings && data.settings.rules) || {}}
       hasClosed=${!!((data.meta[mk + '|' + modal.cardId] || {}).closedTotal)} onImport=${importItems} onClose=${() => setModal(null)}
@@ -3153,7 +3306,9 @@ function Main({ data, upd, status, onSignOut, account }) {
     ${modal && modal.type === 'user' ? html`<${NameForm} title="Novo usuário" withDay=${false} onSave=${addUser} onClose=${() => setModal(null)} />` : null}
     <button class="fab" aria-label="Novo lançamento" onClick=${() => newItem({})}>+</button>
     ${toast ? html`<div class="toast" role="status">${toast}</div>` : null}
-    ${tour ? html`<${Tour} onClose=${() => setTour(false)} />` : null}
+    ${tour && termosOk ? html`<${Tour} onClose=${() => setTour(false)} />` : null}
+    ${!termosOk ? html`<${TermsGate} account=${account} onAccepted=${() => setTermosOk(true)} />` : null}
+    ${modal && modal.type === 'legal' ? html`<${LegalModal} tab=${modal.tab} onClose=${() => setModal(null)} />` : null}
   </div>`;
 }
 
@@ -3313,6 +3468,8 @@ window.__resolveStore(async () => {
   const meuRef = fs.doc(db, 'cadernos', user.uid);
   const meu = await fs.getDoc(meuRef);
   if (!meu.exists()) await fs.setDoc(meuRef, { owner: user.uid, ownerEmail: email, nome: 'Caderno de ' + nomePessoa, members: [], criadoEm: Date.now() });
+  // aceite dos Termos de Uso e da Política de Privacidade (versão e data), guardado no caderno próprio
+  const termosAtuais = (meu.exists() && meu.data().termos) || null;
 
   // 2. Cadernos compartilhados com este e-mail
   let ids = [user.uid];
@@ -3342,6 +3499,35 @@ window.__resolveStore(async () => {
       try { await fs.updateDoc(fs.doc(db, 'convites', em), { cadernos: fs.arrayRemove(atualId) }); } catch (e) { }
     },
     renomear: nome => fs.updateDoc(atualRef, { nome }),
+    termos: termosAtuais ? termosAtuais.versao : null, termosEm: termosAtuais ? termosAtuais.aceitoEm : null,
+    // como a pessoa entra: 'google' ou 'senha' (para pedir a confirmação certa antes de excluir)
+    provedor: (user.providerData || []).some(x => x.providerId === 'password') ? 'senha' : 'google',
+    // Exclui a conta: confirma a identidade, apaga o caderno próprio com todos os dados,
+    // retira os acessos dados a outras pessoas e, por fim, a própria conta de login.
+    excluirConta: async senha => {
+      if ((user.providerData || []).some(x => x.providerId === 'password')) {
+        await au.reauthenticateWithCredential(user, au.EmailAuthProvider.credential(email, senha || ''));
+      } else {
+        await au.reauthenticateWithPopup(user, new au.GoogleAuthProvider());
+      }
+      const meuSnap = await fs.getDoc(meuRef);
+      const membrosMeus = (meuSnap.exists() && meuSnap.data().members) || [];
+      for (const col of ['items', 'users', 'cards', 'meta', 'paid', 'settings']) {
+        const s = await fs.getDocs(fs.collection(db, 'cadernos', user.uid, col));
+        for (const d of s.docs) await fs.deleteDoc(d.ref);
+      }
+      for (const em of membrosMeus) { try { await fs.updateDoc(fs.doc(db, 'convites', em), { cadernos: fs.arrayRemove(user.uid) }); } catch (e) { } }
+      try { await fs.deleteDoc(fs.doc(db, 'convites', email)); } catch (e) { }
+      try { await fs.deleteDoc(meuRef); }
+      catch (e) { await fs.setDoc(meuRef, { owner: user.uid, excluidoEm: Date.now() }); }   // se as regras não permitirem apagar, fica só um registro vazio
+      try { Object.keys(localStorage).filter(k => k.startsWith('vence-')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
+      await au.deleteUser(user);
+    },
+    aceitarTermos: async versao => {
+      const reg = { versao, aceitoEm: Date.now(), email };
+      await fs.updateDoc(meuRef, { termos: reg });
+      account.termos = versao; account.termosEm = reg.aceitoEm;
+    },
     sair
   };
   const base = ['cadernos', atualId];
