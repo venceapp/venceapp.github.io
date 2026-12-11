@@ -499,6 +499,27 @@ details.cmp-sec[open] summary::after{content:"Ocultar"}
 .danger-box{border:1px solid color-mix(in srgb,var(--bad) 40%,var(--line));background:var(--bad-bg);border-radius:12px;padding:14px}
 .danger-box .btn.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
 .danger-box .btn.danger:disabled{opacity:.45}
+/* Tela inicial: Seus cadernos */
+.cad-home{max-width:880px}
+.cad-title{font-family:var(--font-display);font-size:clamp(28px,4vw,38px);font-weight:800;letter-spacing:-.02em;margin:6px 0 6px}
+.cad-sub{font-family:var(--font-display);font-size:18px;margin:26px 0 10px}
+.cad-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.cad-card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:16px;min-height:96px;display:flex;flex-direction:column;justify-content:space-between}
+.cad-card.atual{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.cad-open{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:none;border:0;padding:16px 16px 8px;color:var(--ink);cursor:pointer;width:100%}
+.cad-ic{width:46px;height:46px;border-radius:12px;background:var(--brand-block);color:var(--brand-glyph);display:grid;place-items:center;font:700 20px var(--font-display)}
+.cad-txt{display:grid;gap:2px;min-width:0}
+.cad-txt b{font-size:17px;overflow-wrap:anywhere}
+.cad-go{font-size:18px;color:var(--muted)}
+.cad-more{align-self:flex-end;margin:0 10px 10px}
+.cad-new{border-style:dashed;align-items:center;justify-content:center;flex-direction:row;gap:12px;cursor:pointer;color:var(--ink);font-size:16px}
+.cad-new .cad-ic{background:var(--surface2);color:var(--ink)}
+.cad-new-form{padding:14px 16px;justify-content:flex-start}
+.cad-bar{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:9px 14px;border:1px solid var(--line);background:var(--surface);border-radius:12px;color:var(--ink);font-size:14.5px;cursor:pointer;text-align:left}
+.cad-bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cad-bar-l{color:var(--muted);font-size:13px}
+.cad-bar-r{font-weight:600;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.cad-bar:hover .cad-bar-r{border-color:var(--ink)}
 
 </style>
 </head>
@@ -2574,7 +2595,101 @@ function DeleteAccount({ account }) {
   </div>`;
 }
 
-function AccountModal({ account, onClose, onLegal }) {
+/* ---------- Tela inicial: Seus cadernos ----------
+   Aparece ao abrir o app (uma vez por sessão) e pelo botão "Cadernos" no topo.
+   Tocar num cartão abre o caderno; criar, renomear, compartilhar e excluir ficam aqui. */
+const CAD_SESSAO = 'vence-cad-sessao';
+const cadEscolhido = () => { try { return sessionStorage.getItem(CAD_SESSAO) === '1'; } catch (e) { return true; } };
+const cadMarcar = () => { try { sessionStorage.setItem(CAD_SESSAO, '1'); } catch (e) { } };
+const erroCad = e => /permission|insufficient/i.test(String((e && (e.code || e.message)) || ''))
+  ? 'O banco de dados ainda não permite esta ação. As regras do Firebase precisam ser atualizadas.'
+  : 'Não foi possível concluir. Verifique a internet e tente de novo.';
+
+function CadernoManage({ account, c, onClose, onChange, onRemoved }) {
+  const [nome, setNome] = useState(c.nome), [email, setEmail] = useState(''), [membros, setMembros] = useState(c.membros || []);
+  const [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [confirma, setConfirma] = useState(false);
+  const run = async (fn, ok) => { setBusy(true); setMsg(''); try { await fn(); if (ok) setMsg(ok); } catch (e) { setMsg(erroCad(e)); } setBusy(false); };
+  const dar = e => {
+    e.preventDefault(); const em = email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { setMsg('Escreva um e-mail válido.'); return; }
+    if (em === account.email || membros.includes(em)) { setMsg('Este e-mail já tem acesso.'); return; }
+    run(async () => { await account.partilhar(em, c.id); const m = [...membros, em]; setMembros(m); onChange({ ...c, membros: m }); setEmail(''); }, 'Acesso dado. A pessoa entra no Vence com este e-mail e encontra o caderno na tela inicial.');
+  };
+  if (!c.meu) return html`<${Modal} title=${c.nome} onClose=${onClose}>
+    <p class="note" style=${{ marginTop: 0 }}>Caderno compartilhado com você por ${c.dono}. Só quem o criou pode renomear, dar acesso ou excluir.</p>
+    ${msg ? html`<div class="hint" role="status">${msg}</div>` : null}
+    <div class="actions"><button class="btn danger-outline" disabled=${busy} onClick=${() => run(async () => { await account.sairCaderno(c.id); onRemoved(c.id); onClose(); })}>Remover da minha lista</button>
+      <span class="grow"></span><button class="btn" onClick=${onClose}>Fechar</button></div>
+  <//>`;
+  return html`<${Modal} title="Gerenciar caderno" onClose=${onClose}>
+    <form class="acct-row" onSubmit=${e => { e.preventDefault(); if (nome.trim()) run(async () => { await account.renomear(nome.trim(), c.id); onChange({ ...c, nome: nome.trim() }); }, 'Nome salvo.'); }}>
+      <label class="f" style=${{ flex: 1 }}>Nome do caderno<input class="in" value=${nome} onInput=${e => setNome(e.target.value)} /></label>
+      <button class="btn small" type="submit" disabled=${busy || !nome.trim() || nome.trim() === c.nome}>Salvar</button></form>
+    <h3 class="acct-h">Quem tem acesso</h3>
+    <p class="note" style=${{ marginTop: 0 }}>Quem recebe acesso vê e edita tudo neste caderno, em tempo real.</p>
+    <div class="rows">${membros.map(m => html`<div key=${m} class="acct-member"><span>${m}</span>
+      <button class="btn small ghost" disabled=${busy} onClick=${() => run(async () => { await account.remover(m, c.id); const n = membros.filter(y => y !== m); setMembros(n); onChange({ ...c, membros: n }); }, 'Acesso removido.')}>Remover</button></div>`)}
+      ${membros.length ? null : html`<div class="note" style=${{ padding: '6px 0' }}>Só você.</div>`}</div>
+    <form class="acct-row" onSubmit=${dar}>
+      <label class="f" style=${{ flex: 1 }}>Dar acesso por e-mail<input class="in" type="email" value=${email} onInput=${e => setEmail(e.target.value)} placeholder="pessoa@exemplo.com" /></label>
+      <button class="btn small primary" type="submit" disabled=${busy}>Dar acesso</button></form>
+    ${msg ? html`<div class="hint" style=${{ marginTop: '10px' }} role="status">${msg}</div>` : null}
+    ${c.principal ? html`<p class="note" style=${{ marginTop: '16px' }}>Este é o seu caderno principal. Ele só é apagado junto com a conta.</p>`
+      : html`<h3 class="acct-h">Excluir caderno</h3>
+        ${!confirma ? html`<button class="btn small danger-outline" onClick=${() => setConfirma(true)}>Excluir este caderno</button>`
+          : html`<div class="danger-box"><b>Excluir "${c.nome}" e todos os lançamentos?</b><p class="note" style=${{ margin: '4px 0 10px' }}>Quem tinha acesso também deixa de ver. Não dá para desfazer.</p>
+            <div class="actions" style=${{ marginTop: 0 }}><button class="btn danger" disabled=${busy} onClick=${() => run(async () => { await account.excluirCaderno(c.id); onRemoved(c.id); onClose(); })}>${busy ? 'Excluindo…' : 'Excluir definitivamente'}</button>
+              <button class="btn ghost" onClick=${() => setConfirma(false)}>Cancelar</button></div></div>`}`}
+    <div class="actions"><span class="grow"></span><button class="btn" onClick=${onClose}>Fechar</button></div>
+  <//>`;
+}
+
+function CadernosHome({ account, onOpenCurrent, onAccount, onHelp }) {
+  const [lista, setLista] = useState(account.cadernos);
+  const [gerir, setGerir] = useState(null);
+  const [novo, setNovo] = useState(false), [nome, setNome] = useState(''), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
+  const abrir = c => { cadMarcar(); if (c.id === account.atual.id) onOpenCurrent(); else account.trocar(c.id); };
+  const criar = async e => {
+    e.preventDefault(); if (!nome.trim()) return;
+    setBusy(true); setMsg('');
+    try { const id = await account.criar(nome.trim()); cadMarcar(); account.trocar(id); }
+    catch (er) { setMsg(erroCad(er)); setBusy(false); }
+  };
+  const meus = lista.filter(c => c.meu).sort((a, b) => (b.principal - a.principal) || (a.criadoEm - b.criadoEm));
+  const deOutros = lista.filter(c => !c.meu);
+  const sub = c => c.principal ? 'Principal' : c.meu ? (c.membros.length ? 'Compartilhado com ' + c.membros.length + (c.membros.length === 1 ? ' pessoa' : ' pessoas') : 'Só você') : 'De ' + c.dono;
+  const card = c => html`<div key=${c.id} class=${'cad-card' + (c.id === account.atual.id ? ' atual' : '')}>
+    <button class="cad-open" onClick=${() => abrir(c)} aria-label=${'Abrir ' + c.nome}>
+      <span class="cad-ic" aria-hidden="true">${(c.nome || '?').replace(/^caderno (de |da |do )?/i, '').charAt(0).toUpperCase() || 'C'}</span>
+      <span class="cad-txt"><b>${c.nome}</b><span class="note">${sub(c)}${c.id === account.atual.id ? ' · último aberto' : ''}</span></span>
+      <span class="cad-go" aria-hidden="true">→</span>
+    </button>
+    <button class="btn small ghost cad-more" onClick=${() => setGerir(c)} aria-label=${'Gerenciar ' + c.nome}>${c.meu ? 'Gerenciar' : 'Opções'}</button>
+  </div>`;
+  return html`<div class="wrap">
+    <header class="top"><${Brand} />
+      <div class="top-actions"><button class="btn ghost help-btn" aria-label="Como funciona o Vence" onClick=${onHelp}>?</button>
+        <button class="btn ghost acct-btn" onClick=${onAccount}><span class="avatar sm" aria-hidden="true">${(account.nome || account.email || '?').charAt(0).toUpperCase()}</span><span class="acct-label">Conta</span></button></div></header>
+    <main class="cad-home">
+      <h1 class="cad-title">Seus cadernos</h1>
+      <p class="note" style=${{ margin: '0 0 18px' }}>Cada caderno guarda as suas próprias contas, cartões e pessoas. Toque para abrir.</p>
+      <div class="cad-grid">
+        ${meus.map(card)}
+        ${novo ? html`<form class="cad-card cad-new-form" onSubmit=${criar}>
+            <label class="f">Nome do novo caderno<input class="in" autoFocus value=${nome} onInput=${e => setNome(e.target.value)} placeholder="Casa, Empresa, Viagem…" /></label>
+            <div class="actions" style=${{ marginTop: '8px' }}><button class="btn primary small" type="submit" disabled=${busy || !nome.trim()}>${busy ? 'Criando…' : 'Criar e abrir'}</button>
+              <button class="btn ghost small" type="button" onClick=${() => { setNovo(false); setNome(''); setMsg(''); }}>Cancelar</button></div>
+            ${msg ? html`<div class="hint" role="alert" style=${{ marginTop: '8px' }}>${msg}</div>` : null}</form>`
+          : html`<button class="cad-card cad-new" onClick=${() => setNovo(true)}><span class="cad-ic" aria-hidden="true">+</span><b>Novo caderno</b></button>`}
+      </div>
+      ${deOutros.length ? html`<h2 class="cad-sub">Compartilhados com você</h2><div class="cad-grid">${deOutros.map(card)}</div>` : null}
+    </main>
+    ${gerir ? html`<${CadernoManage} account=${account} c=${gerir} onClose=${() => setGerir(null)}
+      onChange=${n => setLista(l => l.map(x => x.id === n.id ? n : x))} onRemoved=${id => { setLista(l => l.filter(x => x.id !== id)); if (id === account.atual.id) setTimeout(() => location.reload(), 300); }} />` : null}
+  </div>`;
+}
+
+function AccountModal({ account, onClose, onLegal, onCadernos }) {
   const a = account;
   const [membros, setMembros] = useState(a.atual.membros || []);
   const [email, setEmail] = useState('');
@@ -2593,25 +2708,9 @@ function AccountModal({ account, onClose, onLegal }) {
       <div style=${{ minWidth: 0 }}><b>${a.nome || a.email}</b><div class="note">${a.email}</div></div>
       <button class="btn small ghost" style=${{ marginLeft: 'auto' }} onClick=${a.sair}>Sair</button></div>
 
-    <h3 class="acct-h">Caderno aberto</h3>
-    ${a.atual.meu ? html`<form class="acct-row" onSubmit=${e => { e.preventDefault(); if (nome.trim()) run(() => a.renomear(nome.trim()), 'Nome salvo.'); }}>
-        <label class="f" for="ac-nome" style=${{ flex: 1 }}>Nome do caderno<input id="ac-nome" class="in" value=${nome} onInput=${e => setNome(e.target.value)} /></label>
-        <button class="btn small" type="submit" disabled=${busy || !nome.trim() || nome.trim() === a.atual.nome}>Salvar</button></form>`
-      : html`<p style=${{ margin: '0 0 4px' }}><b>${a.atual.nome}</b></p><p class="note" style=${{ marginTop: 0 }}>Caderno compartilhado com você por ${a.atual.dono}.</p>`}
-
-    ${a.atual.meu ? html`
-      <h3 class="acct-h">Quem mais pode usar este caderno</h3>
-      <p class="note" style=${{ marginTop: 0 }}>Só você vê este caderno, a não ser que dê acesso a alguém. Quem receber acesso vê e edita tudo, em tempo real.</p>
-      <div class="rows">${membros.map(m => html`<div key=${m} class="acct-member"><span>${m}</span>
-        <button class="btn small ghost" disabled=${busy} onClick=${() => run(async () => { await a.remover(m); setMembros(x => x.filter(y => y !== m)); }, 'Acesso removido.')}>Remover</button></div>`)}
-        ${membros.length ? null : html`<div class="note" style=${{ padding: '6px 0' }}>Ninguém além de você.</div>`}</div>
-      <form class="acct-row" onSubmit=${dar}>
-        <label class="f" for="ac-email" style=${{ flex: 1 }}>Dar acesso por e-mail<input id="ac-email" class="in" type="email" value=${email} onInput=${e => setEmail(e.target.value)} placeholder="pessoa@exemplo.com" /></label>
-        <button class="btn small primary" type="submit" disabled=${busy}>Dar acesso</button></form>` : null}
-
-    ${a.cadernos.length > 1 ? html`<h3 class="acct-h">Os seus cadernos</h3>
-      <div class="rows">${a.cadernos.map(c => html`<div key=${c.id} class="acct-member"><span><b>${c.nome}</b><span class="note">${c.meu ? ' · seu' : ' · de ' + c.dono}</span></span>
-        ${c.id === a.atual.id ? html`<span class="pill neutral">Aberto</span>` : html`<button class="btn small" onClick=${() => a.trocar(c.id)}>Abrir</button>`}</div>`)}</div>` : null}
+    <h3 class="acct-h">Cadernos</h3>
+    <p class="note" style=${{ margin: '0 0 8px' }}>Aberto agora: <b>${a.atual.nome}</b>${a.cadernos.length > 1 ? ' · ' + a.cadernos.length + ' cadernos' : ''}.</p>
+    ${onCadernos ? html`<button class="btn small" onClick=${onCadernos}>Ver todos os cadernos</button>` : null}
     ${msg ? html`<div class="hint" style=${{ marginTop: '12px' }} role="status">${msg}</div>` : null}
     <h3 class="acct-h">Termos e privacidade</h3>
     <p class="note" style=${{ margin: '0 0 8px' }}>${a.termosEm ? 'Aceitos em ' + new Date(a.termosEm).toLocaleDateString('pt-BR') + ' (versão ' + a.termos + ').' : 'Termos de Uso e Política de Privacidade do Vence.'}</p>
@@ -3008,6 +3107,7 @@ function Main({ data, upd, status, onSignOut, account }) {
   const [toast, setToast] = useState('');
   const [tour, setTour] = useState(() => !tourSeen());   // apresentação no primeiro acesso deste aparelho
   // aceite dos termos (só no app com contas; dentro do Claude não há conta)
+  const [home, setHome] = useState(() => !!(account && account.cadernos && account.criar) && !cadEscolhido());   // tela inicial dos cadernos
   const [termosOk, setTermosOk] = useState(() => !account || !account.aceitarTermos || account.termos === LEGAL.versao);
   const [lastUser, setLastUser] = useState('titular');
   const [repScope, setRepScope] = useState('geral');
@@ -3230,6 +3330,13 @@ function Main({ data, upd, status, onSignOut, account }) {
   const v = { alertDays, openReminders: () => setModal({ type: 'reminders' }), openCardEdit: id => setModal({ type: 'cardEdit', id }), openUserEdit: id => setModal({ type: 'userEdit', id }), openImport: id => setModal({ type: 'import', cardId: id }), openConferir: id => setModal({ type: 'import', cardId: id, mode: 'conferir' }), data, repScope, setRepScope, goMonth: m => { setMi(m); setTab('painel'); }, mi, mk, ctx, occ, fixedRows, invoices, fixedTotal, invTotal, effDay, entries, userBalances, goUser, openStatement: id => setModal({ type: 'statement', userId: id }), pessRows, pessTotal, totalGeral: r2(fixedTotal + invTotal + pessTotal), togglePaid, setAllPaid, setRowsPaid, openItem, newItem, setMeta, go, goCard,
     selCard, selUser, cardUsed, userUsed, delCard, delUser, confirmCard, confirmUser, setConfirmCard, setConfirmUser };
 
+  if (home && account) return html`<div>
+    <${CadernosHome} account=${account} onOpenCurrent=${() => setHome(false)} onAccount=${() => setModal({ type: 'account' })} onHelp=${() => setTour(true)} />
+    ${modal && modal.type === 'account' ? html`<${AccountModal} account=${account} onClose=${() => setModal(null)} onLegal=${() => setModal({ type: 'legal' })} onCadernos=${() => setModal(null)} />` : null}
+    ${modal && modal.type === 'legal' ? html`<${LegalModal} tab=${modal.tab} onClose=${() => setModal(null)} />` : null}
+    ${tour && termosOk ? html`<${Tour} onClose=${() => setTour(false)} />` : null}
+    ${!termosOk ? html`<${TermsGate} account=${account} onAccepted=${() => setTermosOk(true)} />` : null}
+  </div>`;
   const needsSetup = !data.users.length && !data.items.length && !data.cards.length;
   if (needsSetup) {
     const local = loadLocal();
@@ -3237,6 +3344,7 @@ function Main({ data, upd, status, onSignOut, account }) {
       <header class="top"><${Brand} />
         <div class="top-actions"><${StatusPill} status=${status} /><button class="btn ghost help-btn" aria-label="Como funciona o Vence" title="Como funciona o Vence" onClick=${() => setTour(true)}>?</button><button class="btn" onClick=${() => setModal({ type: 'backup' })}>Backup</button>
           ${account ? html`<button class="btn ghost acct-btn" onClick=${() => setModal({ type: 'account' })} title=${account.atual.nome}><span class="avatar sm" aria-hidden="true">${(account.nome || account.email || '?').charAt(0).toUpperCase()}</span><span class="acct-label">Conta</span></button>` : onSignOut ? html`<button class="btn ghost" onClick=${onSignOut}>Sair</button>` : null}</div></header>
+      ${account && account.criar ? html`<button class="cad-bar" onClick=${() => setHome(true)} aria-label="Ver todos os cadernos"><span class="cad-bar-l">Caderno</span><b>${account.atual.nome}</b><span class="cad-bar-r">Trocar</span></button>` : null}
       <main><section class="card raise" style=${{ maxWidth: '620px' }}>
         <h2>${account ? 'Bem-vindo ao Vence' : 'Vamos começar'}</h2>
         <p class="note">${account ? 'O caderno "' + account.atual.nome + '" está vazio. ' : 'A base de dados está vazia. '}Escolha como quer começar. Tudo o que fizer aqui fica disponível em todos os seus aparelhos.</p>
@@ -3249,7 +3357,7 @@ function Main({ data, upd, status, onSignOut, account }) {
         </div>
       </section></main>
       ${modal && modal.type === 'backup' ? html`<${BackupModal} data=${data} hasSamples=${data.items.some(i => i.demo)} onClose=${() => setModal(null)} onRestore=${restore} onClearSamples=${clearSamples} onLoadSamples=${loadSamples} />` : null}
-      ${modal && modal.type === 'account' && account ? html`<${AccountModal} account=${account} onClose=${() => setModal(null)} onLegal=${() => setModal({ type: 'legal' })} />` : null}
+      ${modal && modal.type === 'account' && account ? html`<${AccountModal} account=${account} onClose=${() => setModal(null)} onLegal=${() => setModal({ type: 'legal' })} onCadernos=${() => { setModal(null); setHome(true); }} />` : null}
       ${toast ? html`<div class="toast" role="status">${toast}</div>` : null}
       ${tour && termosOk ? html`<${Tour} onClose=${() => setTour(false)} />` : null}
       ${!termosOk ? html`<${TermsGate} account=${account} onAccepted=${() => setTermosOk(true)} />` : null}
@@ -3269,6 +3377,7 @@ function Main({ data, upd, status, onSignOut, account }) {
         ${account ? html`<button class="btn ghost acct-btn" onClick=${() => setModal({ type: 'account' })} title=${account.atual.nome}><span class="avatar sm" aria-hidden="true">${(account.nome || account.email || '?').charAt(0).toUpperCase()}</span><span class="acct-label">Conta</span></button>` : onSignOut ? html`<button class="btn ghost" onClick=${onSignOut}>Sair</button>` : null}
       </div>
     </header>
+    ${account && account.criar ? html`<button class="cad-bar" onClick=${() => setHome(true)} aria-label="Ver todos os cadernos"><span class="cad-bar-l">Caderno</span><b>${account.atual.nome}</b><span class="cad-bar-r">Trocar</span></button>` : null}
     <div class="monthbar">
       <button class="iconbtn" aria-label="Mês anterior" onClick=${() => setMi(mi - 1)}>‹</button>
       <div class="label" aria-live="polite">${labelOf(mi)}</div>
@@ -3292,7 +3401,7 @@ function Main({ data, upd, status, onSignOut, account }) {
       count=${data.items.filter(i => i.kind === 'card' && i.cardId === modal.id).length} onSave=${saveCard} onDelete=${removeCard} onClose=${() => setModal(null)} />` : null}
     ${modal && modal.type === 'userEdit' && data.users.find(u => u.id === modal.id) ? html`<${UserEditModal} user=${data.users.find(u => u.id === modal.id)} users=${data.users}
       count=${data.items.filter(i => i.userId === modal.id || (i.splits || []).some(s => s.userId === modal.id)).length} onSave=${saveUser} onDelete=${removeUser} onClose=${() => setModal(null)} />` : null}
-    ${modal && modal.type === 'account' && account ? html`<${AccountModal} account=${account} onClose=${() => setModal(null)} onLegal=${() => setModal({ type: 'legal' })} />` : null}
+    ${modal && modal.type === 'account' && account ? html`<${AccountModal} account=${account} onClose=${() => setModal(null)} onLegal=${() => setModal({ type: 'legal' })} onCadernos=${() => { setModal(null); setHome(true); }} />` : null}
     ${modal && modal.type === 'import' ? html`<${ImportModal} key=${modal.seq || 0} card=${data.cards.find(c => c.id === modal.cardId) || data.cards[0]} mi=${mi}
       existing=${occ.filter(r => r.kind === 'card' && r.cardId === modal.cardId)} users=${data.users} rules=${(data.settings && data.settings.rules) || {}}
       hasClosed=${!!((data.meta[mk + '|' + modal.cardId] || {}).closedTotal)} onImport=${importItems} onClose=${() => setModal(null)}
@@ -3471,8 +3580,11 @@ window.__resolveStore(async () => {
   // aceite dos Termos de Uso e da Política de Privacidade (versão e data), guardado no caderno próprio
   const termosAtuais = (meu.exists() && meu.data().termos) || null;
 
-  // 2. Cadernos compartilhados com este e-mail
-  let ids = [user.uid];
+  // 2. Outros cadernos criados por esta conta (precisa das regras novas; com as antigas, só o principal)
+  let ids = [user.uid], regrasAntigas = false;
+  try { const q = await fs.getDocs(fs.query(fs.collection(db, 'cadernos'), fs.where('owner', '==', user.uid))); q.docs.forEach(d => ids.push(d.id)); }
+  catch (e) { regrasAntigas = true; }
+  // 3. Cadernos compartilhados com este e-mail
   try { const inv = await fs.getDoc(fs.doc(db, 'convites', email)); if (inv.exists()) ids = ids.concat(inv.data().cadernos || []); } catch (e) { }
   const cadernos = [];
   for (const id of [...new Set(ids)]) {
@@ -3485,20 +3597,43 @@ window.__resolveStore(async () => {
   const atualRef = fs.doc(db, 'cadernos', atualId);
   const sair = () => au.signOut(auth).then(() => location.reload());
 
+  const refDe = id => fs.doc(db, 'cadernos', id);
+  const apagarConteudo = async id => {
+    for (const col of ['items', 'users', 'cards', 'meta', 'paid', 'settings']) {
+      const s = await fs.getDocs(fs.collection(db, 'cadernos', id, col));
+      for (const d of s.docs) await fs.deleteDoc(d.ref);
+    }
+  };
   const account = {
     email, nome: user.displayName || '',
     atual: { id: atualId, nome: atual.nome, meu: atualId === user.uid, dono: atual.ownerEmail, membros: atual.members || [] },
-    cadernos: cadernos.map(c => ({ id: c.id, nome: c.nome, dono: c.ownerEmail, meu: c.id === user.uid })),
+    cadernos: cadernos.filter(c => !c.excluidoEm).map(c => ({ id: c.id, nome: c.nome, dono: c.ownerEmail, meu: c.owner === user.uid, principal: c.id === user.uid, membros: c.members || [], criadoEm: c.criadoEm || 0 })),
+    regrasAntigas,
     trocar: id => { try { localStorage.setItem(chave, id); } catch (e) { } location.reload(); },
-    partilhar: async em => {
-      await fs.updateDoc(atualRef, { members: fs.arrayUnion(em) });
-      await fs.setDoc(fs.doc(db, 'convites', em), { cadernos: fs.arrayUnion(atualId) }, { merge: true });
+    // gestão de cadernos (id opcional: por padrão, o caderno aberto)
+    partilhar: async (em, id = atualId) => {
+      await fs.updateDoc(refDe(id), { members: fs.arrayUnion(em) });
+      await fs.setDoc(fs.doc(db, 'convites', em), { cadernos: fs.arrayUnion(id) }, { merge: true });
     },
-    remover: async em => {
-      await fs.updateDoc(atualRef, { members: fs.arrayRemove(em) });
-      try { await fs.updateDoc(fs.doc(db, 'convites', em), { cadernos: fs.arrayRemove(atualId) }); } catch (e) { }
+    remover: async (em, id = atualId) => {
+      await fs.updateDoc(refDe(id), { members: fs.arrayRemove(em) });
+      try { await fs.updateDoc(fs.doc(db, 'convites', em), { cadernos: fs.arrayRemove(id) }); } catch (e) { }
     },
-    renomear: nome => fs.updateDoc(atualRef, { nome }),
+    renomear: (nome, id = atualId) => fs.updateDoc(refDe(id), { nome }),
+    criar: async nome => {
+      const ref = fs.doc(fs.collection(db, 'cadernos'));
+      await fs.setDoc(ref, { owner: user.uid, ownerEmail: email, nome, members: [], criadoEm: Date.now() });
+      return ref.id;
+    },
+    excluirCaderno: async id => {
+      if (id === user.uid) throw new Error('principal');
+      const s = await fs.getDoc(refDe(id)); const membros = (s.exists() && s.data().members) || [];
+      await apagarConteudo(id);
+      for (const em of membros) { try { await fs.updateDoc(fs.doc(db, 'convites', em), { cadernos: fs.arrayRemove(id) }); } catch (e) { } }
+      await fs.deleteDoc(refDe(id));
+      if (id === atualId) { try { localStorage.setItem(chave, user.uid); } catch (e) { } }
+    },
+    sairCaderno: async id => { await fs.setDoc(fs.doc(db, 'convites', email), { cadernos: fs.arrayRemove(id) }, { merge: true }); if (id === atualId) { try { localStorage.setItem(chave, user.uid); } catch (e) { } } },
     termos: termosAtuais ? termosAtuais.versao : null, termosEm: termosAtuais ? termosAtuais.aceitoEm : null,
     // como a pessoa entra: 'google' ou 'senha' (para pedir a confirmação certa antes de excluir)
     provedor: (user.providerData || []).some(x => x.providerId === 'password') ? 'senha' : 'google',
@@ -3510,12 +3645,13 @@ window.__resolveStore(async () => {
       } else {
         await au.reauthenticateWithPopup(user, new au.GoogleAuthProvider());
       }
+      for (const c of cadernos) {
+        if (c.owner !== user.uid || c.id === user.uid) continue;
+        try { await apagarConteudo(c.id); for (const em of (c.members || [])) { try { await fs.updateDoc(fs.doc(db, 'convites', em), { cadernos: fs.arrayRemove(c.id) }); } catch (e) { } } await fs.deleteDoc(refDe(c.id)); } catch (e) { }
+      }
       const meuSnap = await fs.getDoc(meuRef);
       const membrosMeus = (meuSnap.exists() && meuSnap.data().members) || [];
-      for (const col of ['items', 'users', 'cards', 'meta', 'paid', 'settings']) {
-        const s = await fs.getDocs(fs.collection(db, 'cadernos', user.uid, col));
-        for (const d of s.docs) await fs.deleteDoc(d.ref);
-      }
+      await apagarConteudo(user.uid);
       for (const em of membrosMeus) { try { await fs.updateDoc(fs.doc(db, 'convites', em), { cadernos: fs.arrayRemove(user.uid) }); } catch (e) { } }
       try { await fs.deleteDoc(fs.doc(db, 'convites', email)); } catch (e) { }
       try { await fs.deleteDoc(meuRef); }
